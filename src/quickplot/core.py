@@ -134,9 +134,15 @@ class Plot:
             _label_series=label is not None, **kwargs
         )
 
-    def box(self, data=None, **kwargs):
-        """Draw a box plot of one or more series."""
+    def box(self, data=None, *, group_labels=None, **kwargs):
+        """Draw a box plot of one or more series.
+
+        ``group_labels`` sets a tick label per box (e.g. ``["No disease",
+        "Disease"]``) so groups are readable instead of ``1, 2, ...``.
+        """
         values = self._resolve(data)
+        if group_labels is not None:
+            kwargs["tick_labels"] = group_labels
         return self._draw("boxplot", values, **kwargs)
 
     def _xy(self, x, y):

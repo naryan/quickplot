@@ -86,6 +86,12 @@ def test_dict_columns():
     assert len(p.ax.collections) == 1
 
 
+def test_box_group_labels():
+    p = qp.plot().box([[1, 2, 3, 4], [2, 4, 6, 8]], group_labels=["a", "b"])
+    ticklabels = [t.get_text() for t in p.ax.get_xticklabels()]
+    assert ticklabels == ["a", "b"]
+
+
 def test_legend_auto_added_on_save(tmp_path, values):
     out = tmp_path / "leg.png"
     p = qp.plot(values).hist(label="series-1").save(str(out))

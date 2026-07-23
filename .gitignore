@@ -24,5 +24,9 @@ uv.lock
 *.png
 !docs/**/*.png
 
+# Local scratch data (user-provided datasets are not committed)
+scratch_data.csv
+*.local.csv
+
 # OS
 .DS_Store
