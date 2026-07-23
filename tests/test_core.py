@@ -40,7 +40,8 @@ def test_hist_draws_patches(values):
 
 def test_labels_helper_sets_all(values):
     p = qp.plot(values).hist().labels(title="T", x="X", y="Y")
-    assert p.ax.get_title() == "T"
+    # Titles are left-aligned by theme, so read the left slot.
+    assert p.ax.get_title(loc="left") == "T"
     assert p.ax.get_xlabel() == "X"
     assert p.ax.get_ylabel() == "Y"
 
@@ -90,6 +91,38 @@ def test_box_group_labels():
     p = qp.plot().box([[1, 2, 3, 4], [2, 4, 6, 8]], group_labels=["a", "b"])
     ticklabels = [t.get_text() for t in p.ax.get_xticklabels()]
     assert ticklabels == ["a", "b"]
+
+
+def test_box_is_filled():
+    # patch_artist=True by default -> boxes are fillable PathPatches.
+    from matplotlib.patches import PathPatch
+
+    p = qp.plot().box([[1, 2, 3, 4], [2, 4, 6, 8]])
+    box_patches = [c for c in p.ax.get_children() if isinstance(c, PathPatch)]
+    assert len(box_patches) >= 2
+
+
+def test_bar_value_labels():
+    p = qp.plot().bar(["a", "b", "c"], [10, 20, 30])
+    texts = [t.get_text() for t in p.ax.texts]
+    assert "10" in texts and "30" in texts
+
+
+def test_bar_values_can_be_disabled():
+    p = qp.plot().bar(["a", "b"], [1, 2], values=False)
+    assert len(p.ax.texts) == 0
+
+
+def test_hist_kde_adds_line(values):
+    p = qp.plot(values).hist(bins=20, kde=True)
+    assert len(p.ax.get_lines()) == 1
+
+
+def test_series_get_distinct_colors(values):
+    # Two overlaid hist series should take different palette slots.
+    p = qp.plot().hist(values, label="a").hist(values + 1, label="b")
+    face_colors = {tuple(patch.get_facecolor()) for patch in p.ax.patches}
+    assert len(face_colors) >= 2
 
 
 def test_legend_auto_added_on_save(tmp_path, values):

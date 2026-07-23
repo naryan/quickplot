@@ -33,6 +33,17 @@ def _column(data: Any, key: Any) -> Any:
     return key  # key was actually the data itself
 
 
+def _fmt(v: float) -> str:
+    """Compact numeric formatting for value labels."""
+    if isinstance(v, (int, np.integer)) or float(v).is_integer():
+        return f"{int(round(v)):,}"
+    if abs(v) >= 100:
+        return f"{v:,.0f}"
+    if abs(v) >= 10:
+        return f"{v:.1f}"
+    return f"{v:.2f}"
+
+
 class Plot:
     """A chainable builder around a single matplotlib Figure/Axes.
 
@@ -47,7 +58,10 @@ class Plot:
         ...    .save("dist.png"))
 
     The figure/axes are created lazily on first use, so the theme is only
-    resolved when drawing actually begins.
+    resolved when drawing actually begins. Chart methods style the marks
+    themselves (filled boxes, value-labelled bars, crisp histogram edges)
+    using the active theme's palette and chrome roles, so the default output
+    looks finished without extra matplotlib fiddling.
     """
 
     def __init__(self, data: Any = None, *, theme: str | None = None):
@@ -56,6 +70,18 @@ class Plot:
         self._fig = None
         self._ax = None
         self._has_labeled_series = False
+        self._series = 0  # count of drawn series, for palette assignment
+
+    # -- theme access -----------------------------------------------------
+
+    @property
+    def _style(self) -> themes.Theme:
+        return themes.resolve(self._theme)
+
+    def _next_color(self) -> str:
+        c = self._style.color(self._series)
+        self._series += 1
+        return c
 
     # -- lazy figure/axes creation ----------------------------------------
 
@@ -63,7 +89,7 @@ class Plot:
         if self._ax is None:
             import matplotlib.pyplot as plt
 
-            with matplotlib.rc_context(themes.resolve(self._theme)):
+            with matplotlib.rc_context(self._style.rcparams()):
                 self._fig, self._ax = plt.subplots()
         return self._ax
 
@@ -81,9 +107,9 @@ class Plot:
     def _draw(self, func_name: str, *args, **kwargs):
         """Call a matplotlib Axes method inside this plot's theme context."""
         ax = self._ensure_axes()
-        if kwargs.pop("_label_series", False) and "label" in kwargs:
+        if kwargs.pop("_label_series", False) and kwargs.get("label"):
             self._has_labeled_series = True
-        with matplotlib.rc_context(themes.resolve(self._theme)):
+        with matplotlib.rc_context(self._style.rcparams()):
             getattr(ax, func_name)(*args, **kwargs)
         return self
 
@@ -102,48 +128,125 @@ class Plot:
 
     # -- chart types ------------------------------------------------------
 
-    def hist(self, data=None, *, bins="auto", label=None, **kwargs):
-        """Draw a histogram of ``data`` (or the stored data)."""
-        values = self._resolve(data)
-        return self._draw(
-            "hist", np.asarray(values), bins=bins, label=label,
-            _label_series=label is not None, **kwargs
-        )
+    def hist(self, data=None, *, bins="auto", label=None, kde=False, **kwargs):
+        """Draw a histogram.
+
+        Bars get a crisp surface-coloured edge so adjacent bins separate
+        cleanly. Set ``kde=True`` to overlay a smooth density curve (this
+        switches the histogram to a density y-scale).
+        """
+        values = np.asarray(self._resolve(data), dtype=float)
+        values = values[np.isfinite(values)]
+        color = kwargs.pop("color", None) or self._next_color()
+        style = self._style
+        kwargs.setdefault("edgecolor", style.surface)
+        kwargs.setdefault("linewidth", 0.8)
+        kwargs.setdefault("alpha", 0.85)
+        if kde:
+            kwargs["density"] = True
+        ax = self._ensure_axes()
+        if label:
+            self._has_labeled_series = True
+        with matplotlib.rc_context(style.rcparams()):
+            ax.hist(values, bins=bins, label=label, color=color, **kwargs)
+            if kde:
+                xs, ys = _gaussian_kde(values)
+                ax.plot(xs, ys, color=color, linewidth=2.2)
+        return self
 
     def line(self, x=None, y=None, *, label=None, **kwargs):
         """Draw a line plot. If only one series is given, it's the y-values."""
         xs, ys = self._xy(x, y)
+        kwargs.setdefault("color", self._next_color())
         return self._draw(
-            "plot", xs, ys, label=label,
-            _label_series=label is not None, **kwargs
+            "plot", xs, ys, label=label, _label_series=True, **kwargs
         )
 
     def scatter(self, x=None, y=None, *, label=None, **kwargs):
         """Draw a scatter plot."""
         xs, ys = self._xy(x, y)
+        kwargs.setdefault("color", self._next_color())
+        kwargs.setdefault("edgecolors", "none")
         return self._draw(
-            "scatter", xs, ys, label=label,
-            _label_series=label is not None, **kwargs
+            "scatter", xs, ys, label=label, _label_series=True, **kwargs
         )
 
-    def bar(self, x=None, y=None, *, label=None, **kwargs):
-        """Draw a bar chart."""
+    def bar(self, x=None, y=None, *, label=None, values=True, **kwargs):
+        """Draw a bar chart.
+
+        Uses a single accent colour by default and prints a compact value
+        label above each bar (disable with ``values=False``). Pass ``color``
+        to override.
+        """
         xs, ys = self._xy(x, y)
-        return self._draw(
-            "bar", xs, ys, label=label,
-            _label_series=label is not None, **kwargs
-        )
+        style = self._style
+        color = kwargs.pop("color", None) or style.accent
+        kwargs.setdefault("width", 0.68)
+        ax = self._ensure_axes()
+        if label:
+            self._has_labeled_series = True
+        with matplotlib.rc_context(style.rcparams()):
+            container = ax.bar(xs, ys, label=label, color=color, **kwargs)
+            if values:
+                ax.bar_label(
+                    container,
+                    labels=[_fmt(v) for v in np.asarray(ys, dtype=float)],
+                    padding=3,
+                    fontsize=10,
+                    color=style.secondary,
+                )
+                # Give the labels headroom so they don't clip the top.
+                ax.margins(y=0.12)
+        self._series += 1
+        return self
 
     def box(self, data=None, *, group_labels=None, **kwargs):
         """Draw a box plot of one or more series.
 
-        ``group_labels`` sets a tick label per box (e.g. ``["No disease",
-        "Disease"]``) so groups are readable instead of ``1, 2, ...``.
+        Boxes are filled with the theme palette (one hue per group) with a
+        bold median, hairline whiskers, and understated outliers.
+        ``group_labels`` sets a readable tick label per box instead of
+        ``1, 2, ...``.
         """
         values = self._resolve(data)
+        style = self._style
         if group_labels is not None:
             kwargs["tick_labels"] = group_labels
-        return self._draw("boxplot", values, **kwargs)
+        kwargs.setdefault("patch_artist", True)
+        kwargs.setdefault("widths", 0.55)
+        kwargs.setdefault("showcaps", True)
+        ax = self._ensure_axes()
+        with matplotlib.rc_context(style.rcparams()):
+            bp = ax.boxplot(values, **kwargs)
+        self._style_boxplot(bp, style)
+        return self
+
+    @staticmethod
+    def _style_boxplot(bp, style: themes.Theme) -> None:
+        for i, box in enumerate(bp.get("boxes", [])):
+            face = style.color(i)
+            if hasattr(box, "set_facecolor"):
+                box.set_facecolor(face)
+                box.set_alpha(0.75)
+                box.set_edgecolor(face)
+                box.set_linewidth(1.5)
+        for whisker in bp.get("whiskers", []):
+            whisker.set_color(style.baseline)
+            whisker.set_linewidth(1.4)
+        for cap in bp.get("caps", []):
+            cap.set_color(style.baseline)
+            cap.set_linewidth(1.4)
+        for median in bp.get("medians", []):
+            median.set_color(style.ink)
+            median.set_linewidth(2.0)
+        for flier in bp.get("fliers", []):
+            flier.set(
+                marker="o",
+                markersize=3,
+                markerfacecolor=style.muted,
+                markeredgecolor="none",
+                alpha=0.5,
+            )
 
     def _xy(self, x, y):
         """Normalize (x, y) inputs into two arrays.
@@ -152,7 +255,8 @@ class Plot:
         - Only one given -> treat it as y, index as x.
         """
         if x is not None and y is not None:
-            return np.asarray(self._resolve(x)), np.asarray(self._resolve(y))
+            xr = self._resolve(x)
+            return _as_axis(xr), np.asarray(self._resolve(y))
         single = x if x is not None else y
         ys = np.asarray(self._resolve(single))
         return np.arange(len(ys)), ys
@@ -200,18 +304,16 @@ class Plot:
     def theme(self, name: str):
         """Switch the theme.
 
-        If the figure has not been drawn yet the new theme applies to
-        everything. Because rcParams are captured at draw time, switching
-        after drawing only affects subsequently drawn elements, so prefer
-        setting the theme first (or via ``qp.plot(data, theme=...)``).
+        Prefer setting the theme first (or via ``qp.plot(data, theme=...)``),
+        since mark colours are drawn from the theme at draw time. Switching
+        after drawing re-applies the surfaces to what's already realized.
         """
         themes.resolve(name)  # validate early
         self._theme = name
         if self._fig is not None:
-            # Re-apply figure/axes face colors that are already realized.
-            params = themes.resolve(name)
-            self._fig.set_facecolor(params.get("figure.facecolor", "white"))
-            self._ax.set_facecolor(params.get("axes.facecolor", "white"))
+            style = self._style
+            self._fig.set_facecolor(style.surface)
+            self._ax.set_facecolor(style.surface)
         return self
 
     def tight(self):
@@ -226,11 +328,14 @@ class Plot:
         self._ensure_axes()
         return self._fig, self._ax
 
-    def save(self, path: str, **kwargs):
-        """Save the figure to ``path`` and return self for chaining."""
-        if self._has_labeled_series:
+    def _finalize(self):
+        if self._has_labeled_series and self._ax.get_legend() is None:
             self._draw("legend")
         self.fig.tight_layout()
+
+    def save(self, path: str, **kwargs):
+        """Save the figure to ``path`` and return self for chaining."""
+        self._finalize()
         self.fig.savefig(path, **kwargs)
         return self
 
@@ -238,9 +343,7 @@ class Plot:
         """Display the figure (in interactive/notebook contexts)."""
         import matplotlib.pyplot as plt
 
-        if self._has_labeled_series:
-            self._draw("legend")
-        self.fig.tight_layout()
+        self._finalize()
         plt.show()
         return self
 
@@ -257,6 +360,33 @@ class Plot:
     def __repr__(self) -> str:
         drawn = "drawn" if self._fig is not None else "pending"
         return f"<quickplot.Plot theme={self._theme!r} {drawn}>"
+
+
+def _as_axis(values):
+    """Keep string categories as-is (matplotlib handles them), else ndarray."""
+    if _HAS_PANDAS and isinstance(values, pd.Series):
+        values = values.tolist()
+    if isinstance(values, (list, tuple)) and values and isinstance(values[0], str):
+        return list(values)
+    arr = np.asarray(values)
+    if arr.dtype.kind in "US":  # unicode / bytes strings
+        return list(arr)
+    return arr
+
+
+def _gaussian_kde(values: np.ndarray, n: int = 200):
+    """A tiny Gaussian KDE (Scott's rule) so we don't pull in scipy."""
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    if values.size < 2:
+        return np.array([]), np.array([])
+    std = values.std(ddof=1)
+    bw = std * values.size ** (-1 / 5) if std > 0 else 1.0
+    grid = np.linspace(values.min(), values.max(), n)
+    # (n, m) matrix of standardized distances -> averaged normal kernels.
+    u = (grid[:, None] - values[None, :]) / bw
+    dens = np.exp(-0.5 * u**2).sum(axis=1) / (values.size * bw * np.sqrt(2 * np.pi))
+    return grid, dens
 
 
 def plot(data: Any = None, *, theme: str | None = None) -> Plot:
