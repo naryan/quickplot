@@ -1,4 +1,4 @@
-"""Example gallery: exploring heart-disease risk data with quickplot.
+"""Example gallery: exploring heart-disease risk data with quickploteasy.
 
 Run with:
 
@@ -20,7 +20,7 @@ matplotlib.use("Agg")  # headless / reproducible
 
 import pandas as pd
 
-import quickplot as qp
+import quickploteasy as qp
 
 OUT = Path(__file__).parent / "output"
 

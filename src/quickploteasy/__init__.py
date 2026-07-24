@@ -1,8 +1,8 @@
-"""quickplot: a fluent, chainable wrapper around matplotlib.
+"""quickploteasy: a fluent, chainable wrapper around matplotlib.
 
 Example
 -------
->>> import quickplot as qp
+>>> import quickploteasy as qp
 >>> (qp.plot(values)
 ...    .hist(bins=30)
 ...    .labels(title="Distribution", x="value", y="count")

@@ -1,4 +1,4 @@
-"""Tests for the quickplot fluent API.
+"""Tests for the quickploteasy fluent API.
 
 These use matplotlib's non-interactive Agg backend so they run headless in CI.
 """
@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import numpy as np
 import pytest
 
-import quickplot as qp
+import quickploteasy as qp
 
 
 @pytest.fixture

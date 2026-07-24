@@ -1,9 +1,13 @@
-# quickplot
+# quickploteasy
 
 A fluent, chainable wrapper around [matplotlib](https://matplotlib.org/) for
 building better-looking plots and histograms with less boilerplate.
 
-`quickplot` aims for charts that look like a senior analyst made them —
+```bash
+pip install quickploteasy
+```
+
+`quickploteasy` aims for charts that look like a senior analyst made them —
 minimalist, decluttered, and finished by default. It ships the modern
 [Inter](https://rsms.me/inter/) typeface, wraps every plot in an editorial
 **headline / subtitle / source** frame, and styles the **marks** themselves:
@@ -19,7 +23,7 @@ Instead of juggling `fig, ax = plt.subplots()`, styling calls, and label
 setters, you describe a plot as a single readable chain:
 
 ```python
-import quickplot as qp
+import quickploteasy as qp
 
 (qp.plot()
    .bar(regions, sales, highlight="max")     # gray context, accent on the peak
@@ -47,8 +51,6 @@ uv run ruff check .      # lint
 Start a chain with `qp.plot(data)`. `data` can be an array-like, a `dict`, or a
 pandas `DataFrame` (reference columns by name).
 
-**Chart types**
-
 **Conventional forms**
 
 | Method | Description |
@@ -60,7 +62,7 @@ pandas `DataFrame` (reference columns by name).
 | `.bar(x, y, values=True, highlight=None)` | Bar chart; `highlight` takes an index / `"max"` / `"min"` to accent one bar |
 | `.box(data=None, group_labels=None)` | Filled box plot with readable group labels |
 
-**Modern forms** (the reason to reach for quickplot)
+**Modern forms** (the reason to reach for quickploteasy)
 
 | Method | Description |
 | --- | --- |
@@ -101,3 +103,14 @@ qp.plot(data).hist().theme("dark")  # or switch in the chain
 
 Early alpha (`0.1.0`). The fluent core is in place; more chart types, faceting,
 and a pandas-first convenience layer are on the roadmap.
+
+## License
+
+quickploteasy is released under the [MIT License](LICENSE). It bundles the
+[Inter](https://rsms.me/inter/) typeface, which is licensed separately under the
+SIL Open Font License 1.1 (see
+[`Inter-LICENSE.txt`](src/quickploteasy/assets/fonts/Inter-LICENSE.txt)).
+
+## Publishing
+
+Packaging and release instructions live in [PUBLISHING.md](PUBLISHING.md).

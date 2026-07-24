@@ -1,23 +1,32 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "quickplot"
+name = "quickploteasy"
 version = "0.1.0"
-description = "A fluent, chainable wrapper around matplotlib for building better plots and histograms with less boilerplate."
+description = "A fluent, chainable wrapper around matplotlib for building modern, publication-ready plots with less boilerplate."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
-authors = [{ name = "quickplot authors" }]
-keywords = ["matplotlib", "visualization", "plotting", "charts", "histograms"]
+license = "MIT"
+license-files = ["LICENSE", "src/quickploteasy/assets/fonts/Inter-LICENSE.txt"]
+authors = [{ name = "quickploteasy authors" }]
+keywords = [
+    "matplotlib", "visualization", "plotting", "charts", "histograms",
+    "ridgeline", "raincloud", "dataviz",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Visualization",
+    "Typing :: Typed",
 ]
 dependencies = [
     "matplotlib>=3.6",
@@ -30,14 +39,28 @@ dev = [
     "pytest>=7.0",
     "ruff>=0.5",
     "pandas>=1.5",
+    "build>=1.2",
+    "twine>=5.0",
 ]
 
 [project.urls]
 Homepage = "https://github.com/naryan/quickplot"
 Repository = "https://github.com/naryan/quickplot"
+Issues = "https://github.com/naryan/quickplot/issues"
+Changelog = "https://github.com/naryan/quickplot/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/quickplot"]
+packages = ["src/quickploteasy"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

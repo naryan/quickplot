@@ -1,6 +1,6 @@
 """Register the vendored Inter typeface with matplotlib.
 
-quickplot ships static instances of Inter (SIL Open Font License) so its output
+quickploteasy ships static instances of Inter (SIL Open Font License) so its output
 looks the same everywhere without depending on system fonts. Registration is
 idempotent and best-effort: if the font files are missing for any reason we
 silently fall back to whatever sans-serif matplotlib can find.

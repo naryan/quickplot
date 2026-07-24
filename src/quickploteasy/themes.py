@@ -1,4 +1,4 @@
-"""Themes for quickplot.
+"""Themes for quickploteasy.
 
 A :class:`Theme` bundles matplotlib ``rcParams`` (chrome: surfaces, ink, grid)
 with the extra role colors that chart methods use to style the *marks*

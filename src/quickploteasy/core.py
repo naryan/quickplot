@@ -52,7 +52,7 @@ class Plot:
 
     Every configuration method returns ``self`` so calls can be chained:
 
-        >>> import quickplot as qp
+        >>> import quickploteasy as qp
         >>> (qp.plot(values)
         ...    .hist(bins=30)
         ...    .title("Distribution")
@@ -633,7 +633,7 @@ class Plot:
 
     def __repr__(self) -> str:
         drawn = "drawn" if self._fig is not None else "pending"
-        return f"<quickplot.Plot theme={self._theme!r} {drawn}>"
+        return f"<quickploteasy.Plot theme={self._theme!r} {drawn}>"
 
 
 # -- module-level helpers -------------------------------------------------
